@@ -1,0 +1,34 @@
+{
+  "name": "code-sentinel",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Multi-agent code review platform built on a service-oriented architecture.",
+  "packageManager": "npm@11.6.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/parinbajayebin/code-sentinel.git"
+  },
+  "license": "UNLICENSED",
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "turbo": "^2.1.0",
+    "typescript": "^5.5.4",
+    "typescript-eslint": "^8.70.0",
+    "vitest": "^2.0.5"
+  }
+}
