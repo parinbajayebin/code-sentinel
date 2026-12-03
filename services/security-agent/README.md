@@ -1,9 +1,9 @@
-# @code-sentinel/security-agent
+# Code-Sentinel Security Agent
 
-The Security Agent (FR-SEC-01..04). It scans the **added lines** of a pull request for common
+The FastAPI Security Agent (FR-SEC-01..04). It scans the **added lines** of a pull request for common
 vulnerabilities and hardcoded secrets, then, when the orchestrator reserved LLM quota for the
 request, asks Groq (or Gemini) for what single-line rules cannot see. Built on
-[`@code-sentinel/agent-kit`](../../packages/agent-kit/README.md), so it speaks
+[`cs_agent_kit`](../../python/packages/cs_agent_kit/), so it speaks
 [`agent.yaml`](../../docs/design/openapi/agent.yaml) like every agent and can be called on its own
 (FR-SEC-04).
 
@@ -59,22 +59,21 @@ the LLM prompt is masked before it is built, and the model's descriptions are ma
 ## Configuration
 
 See [`.env.example`](.env.example): `PORT` (default 8081), `SERVICE_TOKEN` (required), and the
-`GROQ_*` / `GEMINI_*` / `LLM_*` variables from [`packages/llm`](../../packages/llm/README.md). With
+`GROQ_*` / `GEMINI_*` / `LLM_*` variables from [`cs_llm`](../../python/packages/cs_llm/). With
 no LLM key the agent logs a warning, reports `degraded` on `/healthz`, and runs its rules only; a
 request that names a provider it has no key for gets 503 `llm_unavailable`.
 
 ## Develop
 
 ```bash
-npm run build -w @code-sentinel/security-agent
-npm run start -w @code-sentinel/security-agent   # reads services/security-agent/.env
-npm run test  -w @code-sentinel/security-agent
+PYTHONPATH=../../python/packages:. uvicorn app.main:app --host 0.0.0.0 --port 8081
+python -m pytest services/security-agent -v
 ```
 
-**Manual check** (Git Bash, after `npm run build` at the root):
+**Manual check** (from `services/security-agent/`):
 
 ```bash
-PORT=8081 SERVICE_TOKEN=local-service-token node services/security-agent/dist/server.js
+PORT=8081 SERVICE_TOKEN=local-service-token PYTHONPATH=../../python/packages:. uvicorn app.main:app --port 8081
 curl -s -X POST http://127.0.0.1:8081/v1/review -H "Authorization: Bearer local-service-token" \
   -H "Content-Type: application/json" --data-binary @review.json
 ```

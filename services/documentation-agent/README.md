@@ -1,10 +1,10 @@
-# @code-sentinel/documentation-agent
+# Code-Sentinel Documentation Agent
 
 The Documentation Agent (FR-DOC-01/02). For every **public** function, method and class whose
 signature or body the pull request touches, it checks for a docstring or JSDoc that describes
 the parameters and the return value. When one is missing or incomplete, it suggests one written
 from what the code does. Public means exported in JavaScript / TypeScript, and a name without a
-leading `_` in Python. Built on [`@code-sentinel/agent-kit`](../../packages/agent-kit/README.md).
+leading `_` in Python. Built on [`cs_agent_kit`](../../python/packages/cs_agent_kit/).
 
 ## How a request is analyzed
 
@@ -32,9 +32,8 @@ account).
 ## Develop
 
 ```bash
-npm run build -w @code-sentinel/documentation-agent
-npm run start -w @code-sentinel/documentation-agent   # reads services/documentation-agent/.env
-npm run test  -w @code-sentinel/documentation-agent
+PYTHONPATH=../../python/packages:. uvicorn app.main:app --host 0.0.0.0 --port 8085
+python -m pytest services/documentation-agent -v
 ```
 
 **Manual check:** start it, then `POST /v1/review` on port 8085 as in the

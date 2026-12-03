@@ -1,10 +1,10 @@
-# @code-sentinel/logic-agent
+# Code-Sentinel Logic Agent
 
 The Logic Agent (FR-LOG-01/02). It reads each changed file **whole** and reports bugs that the
 pull request's **added lines** introduce or expose: missing null / None / undefined checks,
 off-by-one errors, unhandled exceptions and promise rejections, swallowed errors, inverted or
 impossible conditions, and functions used against what they now return. Built on
-[`@code-sentinel/agent-kit`](../../packages/agent-kit/README.md), so it speaks
+[`cs_agent_kit`](../../python/packages/cs_agent_kit/), so it speaks
 [`agent.yaml`](../../docs/design/openapi/agent.yaml) like every agent.
 
 ## How a request is analyzed
@@ -31,7 +31,7 @@ Python, JavaScript and TypeScript files are reviewed; others are `unsupported_la
 ## Configuration
 
 See [`.env.example`](.env.example): `PORT` (default 8084), `SERVICE_TOKEN` (required), and the
-`GROQ_*` / `GEMINI_*` / `LLM_*` variables from [`packages/llm`](../../packages/llm/README.md).
+`GROQ_*` / `GEMINI_*` / `LLM_*` variables from [`cs_llm`](../../python/packages/cs_llm/).
 `LLM_MAX_BATCH_TOKENS` and `LLM_OTHER_CHANGES_TOKENS` must match the orchestrator's, or a full
 batch is refused. Groq limits are per account: this agent can use its own account's
 `GROQ_API_KEY`, named in the orchestrator's `GROQ_ACCOUNT_LOGIC`, so its calls do not eat the
@@ -40,15 +40,14 @@ other agents' quota.
 ## Develop
 
 ```bash
-npm run build -w @code-sentinel/logic-agent
-npm run start -w @code-sentinel/logic-agent   # reads services/logic-agent/.env
-npm run test  -w @code-sentinel/logic-agent
+PYTHONPATH=../../python/packages:. uvicorn app.main:app --host 0.0.0.0 --port 8084
+python -m pytest services/logic-agent -v
 ```
 
-**Manual check** (Git Bash, after `npm run build` at the root and with a Groq key in `.env`):
+**Manual check** (with a Groq key in `.env`):
 
 ```bash
-npm run start -w @code-sentinel/logic-agent
+PYTHONPATH=../../python/packages:. uvicorn app.main:app --host 0.0.0.0 --port 8084
 curl -s -X POST http://127.0.0.1:8084/v1/review -H "Authorization: Bearer <SERVICE_TOKEN>" \
   -H "Content-Type: application/json" --data-binary @review.json
 ```

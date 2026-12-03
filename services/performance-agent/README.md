@@ -1,4 +1,4 @@
-# @code-sentinel/performance-agent
+# Code-Sentinel Performance Agent
 
 The Performance Agent (FR-PERF-01/02). It reads each changed file **whole** and reports slow
 code that the pull request's **added lines** introduce:
@@ -8,7 +8,7 @@ code that the pull request's **added lines** introduce:
 - expensive work repeated in loops, such as regex compiles, JSON deep clones and sorting
 - missing batching or pagination
 
-Built on [`@code-sentinel/agent-kit`](../../packages/agent-kit/README.md), so it speaks
+Built on [`cs_agent_kit`](../../python/packages/cs_agent_kit/), so it speaks
 [`agent.yaml`](../../docs/design/openapi/agent.yaml) like every agent.
 
 ## How a request is analyzed
@@ -35,9 +35,8 @@ its own Groq account's key, named in the orchestrator's `GROQ_ACCOUNT_PERFORMANC
 ## Develop
 
 ```bash
-npm run build -w @code-sentinel/performance-agent
-npm run start -w @code-sentinel/performance-agent   # reads services/performance-agent/.env
-npm run test  -w @code-sentinel/performance-agent
+PYTHONPATH=../../python/packages:. uvicorn app.main:app --host 0.0.0.0 --port 8083
+python -m pytest services/performance-agent -v
 ```
 
 **Manual check:** start it, then `POST /v1/review` on port 8083 as in the

@@ -1,10 +1,10 @@
-# @code-sentinel/style-agent
+# Code-Sentinel Style Agent
 
-The Style Agent (FR-STY-01..04). It runs **ESLint + Prettier** on JavaScript/TypeScript and
+The FastAPI Style Agent (FR-STY-01..04). It runs **ESLint + Prettier** on JavaScript/TypeScript and
 **Ruff + Black** on Python, inside a **Docker sandbox started for each request**, and returns
 lint findings plus **deterministic formatting fixes**. It makes no LLM call (NFR-07), so its fixes
 are safe to apply without review. Built on
-[`@code-sentinel/agent-kit`](../../packages/agent-kit/README.md), so it speaks
+[`cs_agent_kit`](../../python/packages/cs_agent_kit/), so it speaks
 [`agent.yaml`](../../docs/design/openapi/agent.yaml) like every agent.
 
 ## How a request is analyzed
@@ -69,7 +69,7 @@ image is missing, `POST /v1/review` answers 503 `sandbox_unavailable` and `/heal
 **typescript-eslint 8.70.1**, **Ruff 0.16.9** and **Black 26.5.1** (about 480 MB).
 
 ```bash
-npm run sandbox:build -w @code-sentinel/style-agent   # tags code-sentinel/style-sandbox:2
+docker build -f services/style-agent/sandbox/Dockerfile -t code-sentinel/style-sandbox:2 services/style-agent/sandbox
 ```
 
 Change a version in `sandbox/package.json` or the `Dockerfile`, then rebuild and bump the tag. Keep
@@ -101,10 +101,8 @@ needs a Docker engine on the host.
 ## Develop
 
 ```bash
-npm run build -w @code-sentinel/style-agent
-npm run test  -w @code-sentinel/style-agent                         # unit tests, fake sandbox
-STYLE_SANDBOX_IT=1 npm run test -w @code-sentinel/style-agent       # also runs the real image
-npm run start -w @code-sentinel/style-agent                         # reads services/style-agent/.env
+PYTHONPATH=../../python/packages:. uvicorn app.main:app --host 0.0.0.0 --port 8082
+python -m pytest services/style-agent -v
 ```
 
 CI runs the unit tests only; the real-image test needs Docker and the built image. The process-mode

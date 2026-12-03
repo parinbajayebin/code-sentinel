@@ -36,11 +36,11 @@ back as one review on the pull request, with fixes you can commit in a click.
 | Part | What | More |
 | --- | --- | --- |
 | Dashboard | Next.js 16 app. The browser only talks to the dashboard's own server | [`apps/dashboard`](apps/dashboard/README.md) |
-| Gateway | Express: webhooks, sign-in checks, the `/v1` API, publishing to GitHub | [`services/gateway`](services/gateway/README.md) |
-| Orchestrator | LangGraph: calls the agents in parallel, merges and ranks findings | [`services/orchestrator`](services/orchestrator/README.md) |
-| Five agents | One service each, all behind the same API | [`services/`](services/) |
-| Database and sign-in | Supabase Postgres with pgvector, through Prisma 7; Supabase Auth | [`packages/db`](packages/db/README.md) |
-| Shared packages | API schemas, LLM clients, agent and service helpers | [`packages/`](packages/) |
+| Gateway | Python 3.12 + FastAPI: webhooks, sign-in checks, the `/v1` API, publishing to GitHub | [`services/gateway`](services/gateway/README.md) |
+| Orchestrator | Python 3.12 + FastAPI + LangGraph: calls the agents in parallel, merges and ranks findings | [`services/orchestrator`](services/orchestrator/README.md) |
+| Five agents | Independent FastAPI services behind the same OpenAPI contract | [`services/`](services/) |
+| Database and sign-in | Supabase Postgres with pgvector via SQLAlchemy 2.0 + Alembic; Supabase Auth | [`python/packages/cs_db`](python/packages/cs_db/) |
+| Shared packages | TypeScript/Zod (`packages/contracts`) and Python (`python/packages/cs_*`) | [`python/packages/`](python/packages/) |
 
 One review, end to end: GitHub sends a webhook → the gateway checks it and creates the Check Run →
 the orchestrator calls the agents → it merges and ranks their findings → the gateway posts the
@@ -48,32 +48,39 @@ comments → the dashboard shows the same review.
 
 ## Getting started
 
-Requires Node.js 22.12 or newer.
+Requires **Python 3.12+** (backend services) and **Node.js 22.12+** (Next.js dashboard and shared contracts).
 
 ```bash
+pip install -r requirements.txt
 npm install
 ```
 
-```bash
-npm run build
-```
+Run backend & frontend verification:
 
 ```bash
+python -m ruff check python services
+python -m pytest
+npm run build
 npm run test
 ```
 
 To run the whole pipeline locally:
 
 1. Copy each service's `.env.example` to `.env`, all seven with the same `SERVICE_TOKEN`.
-2. Set up the database: [`packages/db/README.md`](packages/db/README.md).
-3. Start the agents, the orchestrator and then the gateway, each in its own terminal:
+2. Apply Alembic migrations in `python/packages/cs_db` (when running against Postgres + `pgvector`):
 
    ```bash
-   npm run start -w @code-sentinel/gateway
+   cd python/packages/cs_db && alembic upgrade head
    ```
 
-   The other workspaces are `orchestrator`, `security-agent` (port 8081), `style-agent` (8082),
-   `performance-agent` (8083), `logic-agent` (8084) and `documentation-agent` (8085).
+3. Start the agents, orchestrator, and gateway (`PYTHONPATH=python/packages:services/<name>`):
+
+   ```bash
+   uvicorn app.main:app --host 0.0.0.0 --port 8080   # from services/gateway
+   ```
+
+   The other backend services are `orchestrator` (`8080`/`8086`), `security-agent` (`8081`), `style-agent` (`8082`),
+   `performance-agent` (`8083`), `logic-agent` (`8084`), and `documentation-agent` (`8085`).
 4. Start the dashboard on `http://localhost:3001`:
 
    ```bash

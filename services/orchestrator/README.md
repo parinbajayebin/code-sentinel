@@ -1,6 +1,6 @@
-# @code-sentinel/orchestrator
+# Code-Sentinel Orchestrator
 
-The LangGraph orchestrator. It fans a review request out to the enabled agent services in
+The Python FastAPI + LangGraph orchestrator. It fans a review request out to the enabled agent services in
 parallel, applies the per-agent timeout, then **aggregates, de-duplicates and severity-ranks**
 the findings and attaches similar past issues before returning one combined report
 (FR-ORC-01…06).
@@ -8,18 +8,16 @@ the findings and attaches similar past issues before returning one combined repo
 Contract: [`docs/design/openapi/orchestrator.yaml`](../../docs/design/openapi/orchestrator.yaml).
 Agent contract it calls: [`docs/design/openapi/agent.yaml`](../../docs/design/openapi/agent.yaml).
 Class design: [`docs/design/diagrams/mermaid/class_orchestrator.mmd`](../../docs/design/diagrams/mermaid/class_orchestrator.mmd).
-Shared types and validators: [`@code-sentinel/contracts`](../../packages/contracts/README.md). The
-orchestrator no longer defines `Finding`, `CombinedReport` and friends itself; import them from
-there.
+Shared schemas: [`cs_contracts`](../../python/packages/cs_contracts/) (mirrored with [`@code-sentinel/contracts`](../../packages/contracts/README.md)).
 
 ## What's scaffolded so far
 
 | Area | Module | Status |
 | --- | --- | --- |
 | HTTP server (`orchestrator.yaml`) | `app.ts`, `server.ts`, `routes/` | working |
-| Service-token auth on `/internal/*` | `serviceAuthMiddleware` from `@code-sentinel/service-kit` | working |
-| `ReviewJobController` (create, poll, cancel, idempotency) | `jobs/review-job-controller.ts` | working |
-| Job store | `jobs/job-store.ts` (`JobStore`, `InMemoryJobStore`), `jobs/prisma-job-store.ts` (`PrismaJobStore`) | working; Supabase Postgres with `DATABASE_URL`, otherwise in memory. See [Persistence](#persistence) |
+| Service-token auth on `/internal/*` | `require_service_token` from `cs_service_kit` | working |
+| `ReviewJobController` (create, poll, cancel, idempotency) | `app/controller.py` | working |
+| Job store | `app/job_store.py` (`InMemoryJobStore`, `SqlAlchemyJobStore`) | working; Supabase Postgres with `DATABASE_URL`, otherwise in memory |
 | Config from env, validated at startup | `config.ts`, `agents/agent-config.ts` | working |
 | Review graph (`ReviewGraph`, `ReviewState`) | `graph/review-graph.ts`, `graph/review-state.ts` | working |
 | Parallel fan-out + timeout (FR-ORC-01/02, NFR-02/04) | `graph/fan-out-node.ts` | working |
@@ -43,7 +41,7 @@ there.
 
 Only the gateway calls the orchestrator. Every `/internal/v1` route needs
 `Authorization: Bearer <SERVICE_TOKEN>`. Logging, request ids and `ApiError` bodies come from
-[`@code-sentinel/service-kit`](../../packages/service-kit/README.md).
+[`cs_service_kit`](../../python/packages/cs_service_kit/).
 
 | Route | Answer |
 | --- | --- |
@@ -66,18 +64,18 @@ every agent call, and the request log line carries `jobId`, `reviewId` and `crea
 
 | `DATABASE_URL` | Store | Jobs |
 | --- | --- | --- |
-| set | `PrismaJobStore` over [`@code-sentinel/db`](../../packages/db/README.md) | one `reviews` row per job (`reviews.id` = `reviewId`, `job_id`, `idempotency_key`); kept as history and readable after a restart |
+| set | `SqlAlchemyJobStore` over [`cs_db`](../../python/packages/cs_db/) | one `reviews` row per job (`reviews.id` = `reviewId`, `job_id`, `idempotency_key`); kept as history and readable after a restart |
 | unset | `InMemoryJobStore` | lost on restart; finished jobs are dropped after `JOB_RETENTION_MS` |
 
-**Live progress.** While a job runs, the fan-out calls `onAgentRun` as each agent finishes (passed through
-`ReviewRunOptions` as LangGraph `configurable`). The controller then calls `recordAgentRun`:
-- `PrismaJobStore` appends the run to `reviews.agent_progress` in one atomic `jsonb ||` update, only while the
+**Live progress.** While a job runs, the fan-out calls `on_agent_run` as each agent finishes (passed through
+the LangGraph `StateGraph` config). The controller then calls `record_agent_run`:
+- `SqlAlchemyJobStore` appends the run to `reviews.agent_progress` in one atomic `jsonb ||` update, only while the
   status is `running`. Agents finish in parallel, so a read-then-write would lose some.
-- `InMemoryJobStore` adds it to the job's `agentRuns`.
+- `InMemoryJobStore` adds it to the job's `agent_runs`.
 - Polls of a running job get those runs in `agentRuns`.
-- A failed write is logged (`agent progress not recorded`) and never fails the review.
+- A failed write is logged and never fails the review.
 
-When a job finishes, `PrismaJobStore.complete()` writes in one transaction:
+When a job finishes, `SqlAlchemyJobStore.complete()` writes in one transaction:
 - the status, timestamps and `duration_ms`
 - the full `CombinedReport` as `report` JSON (what the API returns)
 - one row per agent run, with `timeout_ms` = the agent's real budget (`agentBudgetMs()`)
@@ -251,10 +249,10 @@ the HTTP settings and reports every invalid one at once. `loadAgentConfig()` rea
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | `8080` | Listen port, integer 1..65535 |
-| `DATABASE_URL` | unset | Supabase Postgres (session pooler, port 5432, `prisma` role), the same value as the gateway's. Set → `PrismaJobStore`; postgres URL; required when `NODE_ENV=production`; checked with `SELECT 1` at startup |
+| `DATABASE_URL` | unset | Supabase Postgres (session pooler, port 5432, `prisma` role), the same value as the gateway's. Set → `SqlAlchemyJobStore`; postgres URL; required in production; checked with `SELECT 1` at startup |
 | `JOB_RETENTION_MS` | `3600000` | In memory only: how long a finished job stays readable, integer 60000..86400000 |
 | `LLM_AGENT_TIMEOUT_MS` | `45000` | Minimum timeout for LLM agents, integer 1000..120000 |
-| `GROQ_*`, `GEMINI_*`, `LLM_*` | see [`packages/llm`](../../packages/llm/README.md) | Provider keys and limits of **this environment's** keys, and the batch sizes. `GEMINI_EMBED_RPM/TPM/RPD` with `DATABASE_URL` turn on vector context |
+| `GROQ_*`, `GEMINI_*`, `LLM_*` | see [`cs_llm`](../../python/packages/cs_llm/) | Provider keys and limits of **this environment's** keys, and the batch sizes. `GEMINI_EMBED_RPM/TPM/RPD` with `DATABASE_URL` turn on vector context |
 | `CONTEXT_MAX_FINDINGS` | `20` | Findings looked up for similar past issues per review (one embedding each), integer 1..100 |
 | `CONTEXT_TIMEOUT_MS` | `5000` | Time limit of the whole lookup; slower findings go out without past issues, integer 500..30000 |
 | `CONTEXT_MIN_SIMILARITY` | `0.8` | Cosine similarity a past finding needs to count as "seen before", in (0, 1] |
@@ -279,19 +277,16 @@ An unset agent URL is not an error: that agent is recorded as `skipped` when a j
 ## Develop
 
 ```bash
-npm install                                  # from the repo root
-npm run test                                 # Turborepo builds contracts and service-kit first, then runs every test
-npm run test  -w @code-sentinel/orchestrator # needs a prior build of contracts, service-kit and llm
-npm run build -w @code-sentinel/orchestrator
-npm run start -w @code-sentinel/orchestrator # after a build; reads services/orchestrator/.env
+pip install -r requirements.txt
+python -m pytest services/orchestrator -v
+PYTHONPATH=../../python/packages:. uvicorn app.main:app --host 0.0.0.0 --port 8080
 ```
 
-Tests stub `fetch` through the `AgentClient` constructor and run the HTTP app on an ephemeral port
-(`withServer`), so no agent service needs to be running.
+Tests exercise the FastAPI app via `httpx.ASGITransport` with mocked agent transports, so no agent service needs to be running.
 
-**Manual check** (Git Bash, from `services/orchestrator/` after `npm run build` at the root):
+**Manual check** (from `services/orchestrator/`):
 
-1. Start with no agents (each agent has a manual check in its own README): `PORT=8080 SERVICE_TOKEN=local-service-token AGENT_SECURITY_URL= AGENT_STYLE_URL= AGENT_PERFORMANCE_URL= AGENT_LOGIC_URL= AGENT_DOCUMENTATION_URL= node dist/server.js`.
+1. Start with no agents: `PORT=8080 SERVICE_TOKEN=local-service-token PYTHONPATH=../../python/packages:. uvicorn app.main:app --port 8080`.
 2. `POST /internal/v1/review-jobs` with the bearer token, `Idempotency-Key: smoke-1` and
    `exampleReviewJobRequest` from `@code-sentinel/contracts/examples` as the body: 202 `queued`.
 3. `GET /internal/v1/review-jobs/{jobId}`: `failed`, every enabled agent `skipped` with

@@ -1,22 +1,22 @@
-# @code-sentinel/gateway
+# Code-Sentinel Gateway
 
-The API gateway: the single Express entry point for the GitHub App and the dashboard (FR-GW-01).
+The API gateway: the FastAPI entry point for the GitHub App and the dashboard (FR-GW-01).
 It verifies GitHub webhooks (FR-GW-03), authenticates signed-in dashboard sessions (FR-GW-02), and forwards review jobs to the orchestrator, relaying its answer (FR-GW-04).
 
 Public contract: [`docs/design/openapi/gateway.yaml`](../../docs/design/openapi/gateway.yaml).
 Orchestrator contract it calls: [`docs/design/openapi/orchestrator.yaml`](../../docs/design/openapi/orchestrator.yaml).
 Components: [`component.mmd`](../../docs/design/diagrams/mermaid/component.mmd). Webhook sequence:
-[`seq_uc1_pr_review.mmd`](../../docs/design/diagrams/mermaid/seq_uc1_pr_review.mmd). Every request and
-response shape comes from [`@code-sentinel/contracts`](../../packages/contracts/README.md).
+[`seq_uc1_pr_review.mmd`](../../docs/design/diagrams/mermaid/seq_uc1_pr_review.mmd). Request and
+response shapes mirror [`@code-sentinel/contracts`](../../packages/contracts/README.md) via [`cs_contracts`](../../python/packages/cs_contracts/).
 
 ## What's scaffolded so far
 
 | Area | Module | Status |
 | --- | --- | --- |
-| Request id (NFR-12) + request log (morgan, redacted JSON lines, NFR-05) | [`@code-sentinel/service-kit`](../../packages/service-kit/README.md) | working |
-| Security headers | `app.ts` (helmet) | working |
-| Config from env, validated at startup | `config.ts`, `loadEnvFile` from `@code-sentinel/service-kit` | working |
-| Error handling (`ApiError` bodies with `requestId`) | `HttpError`, `errorHandler` from `@code-sentinel/service-kit` | working |
+| Request id (NFR-12) + redacted JSON logs (NFR-05) | [`cs_service_kit`](../../python/packages/cs_service_kit/) | working |
+| Security headers | FastAPI middleware (`app.py`) | working |
+| Config from env, validated at startup | `app/config.py` + `cs_service_kit` | working |
+| Error handling (`ApiError` bodies with `requestId`) | `ApiHttpError` from `cs_service_kit` | working |
 | `GET /healthz` | `routes/healthz.ts` | working; reports the orchestrator and, with `DATABASE_URL`, the database |
 | Auth middleware + `GET /v1/me` (FR-GW-02) | `auth/authenticate.ts`, `auth/supabase-token.ts`, `routes/me.ts` | working: Supabase access tokens; see [Authentication](#authentication) |
 | Route guards | `auth/guards.ts` (`requireOrganization`, `assertOrgAdmin`, `assertStepUp`) | used by the GitHub, repository and organization routes |
@@ -25,7 +25,7 @@ response shape comes from [`@code-sentinel/contracts`](../../packages/contracts/
 | Review history (A4b-2) | `routes/reviews.ts`, `routes/review-view.ts` | working: `GET /v1/reviews`, `GET /v1/reviews/{id}`; see [Review history](#review-history) |
 | Repository configuration (A9) | `routes/repositories.ts`, `routes/organizations.ts`, `persistence/effective-config.ts`, `webhooks/branch-match.ts` | working: agent modes, organization defaults, branches to review; see [Repository configuration](#repository-configuration) |
 | Installation webhooks | `webhooks/installation-events.ts` | working: install, uninstall, suspend, repositories added or removed |
-| Stores | `persistence/stores.ts`, `persistence/prisma-stores.ts` (Supabase Postgres), `persistence/in-memory.ts` + `persistence/dev-seed.ts` | working; see [Persistence](#persistence) |
+| Stores | `app/stores.py` (`SqlAlchemyStores`, `InMemoryStores`, `seed_dev_stores`) | working; see [Persistence](#persistence) |
 | GitHub client (FR-GH-01..03) | `github/octokit-github-client.ts` (GitHub App, installation tokens, paginated PR files, Check Runs, reviews), `github/stub-github-client.ts` | working; the stub records every call and is used when no App is configured |
 | Publishing the review to the PR (FR-GH-02/03/04) | `github/review-publisher.ts`, `github/review-output.ts` | working |
 | Orchestrator client (FR-GW-04) | `orchestrator/orchestrator-client.ts` (create job, poll job, health) | working, tested against a stubbed `fetch` |
@@ -36,7 +36,7 @@ response shape comes from [`@code-sentinel/contracts`](../../packages/contracts/
 
 ## Webhook flow
 
-`POST /webhooks/github` reads the body with `express.raw`, so the signature is computed over the
+`POST /webhooks/github` reads the raw request body bytes so the signature is computed over the
 exact bytes GitHub signed. Checks run in this order and stop at the first that applies:
 
 | # | Condition | HTTP | `code` / `action` | Log `outcome` |
@@ -540,7 +540,7 @@ is not an error. The `gateway listening` log line names the file it loaded.
 | `DASHBOARD_URL` | unset | The dashboard's base URL. Set → the Apply all fixes comment links to the review's page (`/pull-requests/{reviewId}`) and to sign-in | http or https URL; a trailing slash is ignored |
 | `GITHUB_WEBHOOK_SECRET` | required | GitHub App webhook secret | at least 16 characters |
 | `GATEWAY_SEED` | `none` | `dev` loads in-memory demo data | `none` or `dev`; `dev` is refused when `NODE_ENV=production` or with `DATABASE_URL` |
-| `DATABASE_URL` | unset | Supabase Postgres (session pooler, port 5432, `prisma` role). Set → Prisma stores; unset → in-memory stores | `postgres://` or `postgresql://` URL; required when `NODE_ENV=production`; checked with `SELECT 1` at startup |
+| `DATABASE_URL` | unset | Supabase Postgres (session pooler, port 5432, `prisma` role). Set → SQLAlchemy stores; unset → in-memory stores | `postgres://` or `postgresql://` URL; required in production; checked with `SELECT 1` at startup |
 | `GITHUB_APP_ID` | unset | The GitHub App's numeric id | positive integer; set together with `GITHUB_PRIVATE_KEY_PATH`; required when `NODE_ENV=production` |
 | `GITHUB_PRIVATE_KEY_PATH` | unset | The App's private key (`.pem`), relative to `services/gateway/` | read at startup; an unreadable file stops the gateway. `*.pem` is gitignored |
 | `GITHUB_APP_CLIENT_ID` | unset | The App's client ID (General settings), for connecting GitHub | set together with the next two; all three required when `NODE_ENV=production`. Unset → the link routes answer 503 |
@@ -564,14 +564,11 @@ stub whose pull requests contain `payments/retry_queue.py` (reviewed), `package-
 
 | `DATABASE_URL` | Stores | Data |
 | --- | --- | --- |
-| set | `PrismaStores` over [`@code-sentinel/db`](../../packages/db/README.md) | the Supabase tables; seed a dev database with `npm run seed -w @code-sentinel/db` |
+| set | `SqlAlchemyStores` over [`cs_db`](../../python/packages/cs_db/) | Supabase Postgres tables migrated via `alembic upgrade head` |
 | unset | `InMemoryStores` | empty, or the dev seed with `GATEWAY_SEED=dev` |
 
-Both implement the interfaces in `persistence/stores.ts`, resolve repository settings with the same
-`resolveEffectiveConfig()` (`persistence/effective-config.ts`), and pass the same contract suite
-(`test-support/stores-contract.ts`): in memory on every run, and against Postgres in
-`prisma-stores.integration.test.ts` when `TEST_DATABASE_URL` is set (CI). That suite writes rows
-with fresh random ids and deletes them afterwards, so it can also run against Supabase dev.
+Both implement the store protocols in `app/stores.py`, resolve repository settings with
+`resolve_effective_config()` (`app/effective_config.py`), and pass the same behavioral checks.
 
 Differences to know:
 - `organizations.default_confidence_threshold` is `NOT NULL DEFAULT 0.800`, so with a database the
@@ -598,28 +595,19 @@ Differences to know:
 ## Develop
 
 ```bash
-npm install                             # from the repo root
-npm run test                            # Turborepo builds contracts and service-kit first, then runs every test
-npm run test  -w @code-sentinel/gateway # needs a prior build of contracts and service-kit
-npm run build -w @code-sentinel/gateway
-npm run lint  -w @code-sentinel/gateway
+pip install -r requirements.txt
+python -m pytest services/gateway -v
+PYTHONPATH=../../python/packages:. uvicorn app.main:app --host 0.0.0.0 --port 3000
 ```
 
-296 tests in 28 files (37 are the Prisma suite, which runs when `TEST_DATABASE_URL` is set; locally,
-point it at the Docker Postgres in the [db README](../../packages/db/README.md)). They run
-the real app on an ephemeral port (`withServer` from `@code-sentinel/service-kit/testing`) with global
-`fetch`, stub the orchestrator and GitHub, sign Supabase tokens with a local ES256 key and JWKS
-(`test-support/supabase-tokens.ts`), and never need a real secret, port 3000 or the network.
+**Manual check** (from `services/gateway/`):
 
-**Manual check** (Git Bash, from `services/gateway/` after `npm run build` at the root):
-
-1. Start the real orchestrator on port 8080 with `SERVICE_TOKEN=local-service-token` (see the
-   orchestrator README's manual check), or any fake that answers `202` with a `ReviewJob` and
-   `200 {"status":"ok"}` on `/healthz`.
+1. Start the real orchestrator on port 8080 with `SERVICE_TOKEN=local-service-token`.
 2. Start the gateway. These variables override `.env`, so the webhook secret below is known:
    ```bash
    PORT=3000 ORCHESTRATOR_URL=http://127.0.0.1:8080 SERVICE_TOKEN=local-service-token \
-   GITHUB_WEBHOOK_SECRET=local-webhook-secret GATEWAY_SEED=dev node dist/server.js
+   GITHUB_WEBHOOK_SECRET=local-webhook-secret GATEWAY_SEED=dev \
+   PYTHONPATH=../../python/packages:. uvicorn app.main:app --port 3000
    ```
 3. Write a `pull_request.opened` payload for repository id 123456789 to a file, sign it with
    `sha256=` + HMAC-SHA256(`local-webhook-secret`, file bytes), and `curl --data-binary @file`

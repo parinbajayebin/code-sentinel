@@ -11,8 +11,7 @@
   "license": "UNLICENSED",
   "workspaces": [
     "apps/*",
-    "services/*",
-    "packages/*"
+    "packages/contracts"
   ],
   "engines": {
     "node": ">=22.12"
