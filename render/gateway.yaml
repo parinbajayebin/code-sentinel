@@ -1,0 +1,64 @@
+# Render Blueprint, workspace A: the gateway (free plan, kept awake by a /healthz ping every 10 min).
+# Values marked `sync: false` are typed in Render's dashboard when the Blueprint is created.
+# Also add the Secret File `github-app.pem` (the GitHub App private key) under Environment.
+services:
+  - type: web
+    name: code-sentinel-gateway
+    runtime: docker
+    plan: free
+    region: singapore
+    repo: https://github.com/parinbajayebin/code-sentinel
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Free services have no pre-deploy step, so Alembic migrations run before Uvicorn starts.
+    dockerCommand: python /repo/services/gateway/deploy_start.py
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - services/gateway/**
+        - python/packages/**
+        - requirements.txt
+        - pyproject.toml
+        - Dockerfile
+    domains:
+      - api.codesentinel.scribly.fun
+    envVars:
+      - key: SERVICE # Docker build arg: which workspace to build
+        value: gateway
+      - key: NODE_ENV
+        value: production
+      - key: GATEWAY_SEED
+        value: none
+      # Measured: Cloudflare (Render's edge), two Render proxies and the dashboard's server: four hops before the browser's IP.
+      - key: TRUST_PROXY
+        value: "4"
+      - key: DASHBOARD_URL
+        value: https://codesentinel.scribly.fun
+      - key: GITHUB_PRIVATE_KEY_PATH
+        value: /etc/secrets/github-app.pem
+      - key: MFA_STEP_UP_MINUTES
+        value: "10"
+      - key: FILE_CONTENT_MAX_BYTES
+        value: "36000"
+      - key: ORCHESTRATOR_URL # the orchestrator's https://….onrender.com URL (workspace B)
+        sync: false
+      - key: SERVICE_TOKEN # same value on all seven services
+        sync: false
+      - key: DATABASE_URL # Supabase session pooler (port 5432), prisma role
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: GITHUB_WEBHOOK_SECRET
+        sync: false
+      - key: GITHUB_APP_ID
+        sync: false
+      - key: GITHUB_APP_CLIENT_ID
+        sync: false
+      - key: GITHUB_APP_CLIENT_SECRET
+        sync: false
+      - key: FIELD_ENCRYPTION_KEY
+        sync: false
+      - key: METRICS_TOKEN
+        sync: false
