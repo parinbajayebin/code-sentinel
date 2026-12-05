@@ -17,12 +17,19 @@ branch_labels = None
 depends_on = None
 
 
+def _load_schema_statements() -> list[str]:
+    schema_path = Path(__file__).resolve().parents[5] / "docs" / "design" / "schema" / "schema.sql"
+    lines = [
+        line
+        for line in schema_path.read_text(encoding="utf-8").splitlines()
+        if not line.lstrip().startswith("--") and "_prisma_migrations" not in line
+    ]
+    return [stmt.strip() for stmt in "\n".join(lines).split(";") if stmt.strip()]
+
+
 def upgrade() -> None:
-    schema_path = Path(__file__).resolve().parents[4] / "docs" / "design" / "schema" / "schema.sql"
-    sql = schema_path.read_text(encoding="utf-8")
-    # Skip Prisma's internal _prisma_migrations ALTER statement if the table doesn't exist
-    filtered = "\n".join(line for line in sql.splitlines() if "_prisma_migrations" not in line)
-    op.execute(filtered)
+    for stmt in _load_schema_statements():
+        op.execute(stmt)
 
 
 def downgrade() -> None:

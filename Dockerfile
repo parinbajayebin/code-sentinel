@@ -15,6 +15,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY python/packages ./python/packages
+COPY docs/design/schema/schema.sql ./docs/design/schema/schema.sql
 COPY services/${SERVICE} ./services/${SERVICE}
 
 RUN addgroup --system app && adduser --system --ingroup app app \

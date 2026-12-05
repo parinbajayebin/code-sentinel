@@ -57,3 +57,20 @@ def test_seed_data_helpers() -> None:
 def test_asyncpg_url_conversion() -> None:
     assert to_asyncpg_url("postgres://u:p@host:5432/db") == "postgresql+asyncpg://u:p@host:5432/db"
     assert to_asyncpg_url("postgresql://u:p@host:5432/db") == "postgresql+asyncpg://u:p@host:5432/db"
+
+
+def test_initial_alembic_migration_parses_schema_statements() -> None:
+    import importlib.util
+    from pathlib import Path
+
+    mig_path = Path(__file__).resolve().parents[1] / "migrations" / "versions" / "0001_initial_schema.py"
+    spec = importlib.util.spec_from_file_location("cs_db_init_mig", mig_path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    stmts = mod._load_schema_statements()
+    assert len(stmts) > 50
+    assert any('CREATE EXTENSION IF NOT EXISTS "vector"' in s for s in stmts)
+    assert any('ALTER TABLE "organizations" ENABLE ROW LEVEL SECURITY' in s for s in stmts)
+    assert all("_prisma_migrations" not in s for s in stmts)
