@@ -33,9 +33,9 @@ services:
         value: "60000"
       # Which Groq account each agent's own GROQ_API_KEY belongs to (shared quota per account).
       - key: GROQ_ACCOUNT_PERFORMANCE
-        value: sid
+        value: perf
       - key: GROQ_ACCOUNT_LOGIC
-        value: cara
+        value: logic
       - key: GEMINI_EMBED_RPM
         value: "100"
       - key: GEMINI_EMBED_TPM

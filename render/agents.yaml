@@ -3,7 +3,7 @@
 # Values marked `sync: false` are typed in Render's dashboard when the Blueprint is created.
 # SERVICE_TOKEN is the same on all seven services. Each LLM agent's GROQ_API_KEY is the key of the
 # account the orchestrator names in GROQ_ACCOUNT_<AGENT> (security and documentation: default,
-# performance: sid, logic: cara). LLM_* sizes must match the orchestrator's defaults.
+# performance: perf, logic: logic). LLM_* sizes must match the orchestrator's defaults.
 services:
   - type: web
     name: code-sentinel-security-agent

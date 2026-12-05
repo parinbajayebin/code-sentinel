@@ -22,20 +22,18 @@ services:
         - requirements.txt
         - pyproject.toml
         - Dockerfile
-    domains:
-      - api.codesentinel.scribly.fun
     envVars:
-      - key: SERVICE # Docker build arg: which workspace to build
+      - key: SERVICE # Docker build arg: which service to build
         value: gateway
       - key: NODE_ENV
         value: production
       - key: GATEWAY_SEED
         value: none
-      # Measured: Cloudflare (Render's edge), two Render proxies and the dashboard's server: four hops before the browser's IP.
+      # Render + dashboard proxies in front of the gateway before the browser's IP.
       - key: TRUST_PROXY
-        value: "4"
-      - key: DASHBOARD_URL
-        value: https://codesentinel.scribly.fun
+        value: "3"
+      - key: DASHBOARD_URL # Your deployed Vercel URL, e.g. https://<app>.vercel.app
+        sync: false
       - key: GITHUB_PRIVATE_KEY_PATH
         value: /etc/secrets/github-app.pem
       - key: MFA_STEP_UP_MINUTES

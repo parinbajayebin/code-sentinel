@@ -23,7 +23,7 @@ export function CheckEmail({ email, kind }: { email: string; kind: "signup" | "r
         }
       />
       <p role="status" className="text-[13px] text-ink-3">
-        From no-reply@codesentinel.scribly.fun. Check spam if it isn&apos;t there in a minute.
+        Check your spam folder if the email doesn&apos;t arrive within a minute.
       </p>
       <p className="text-[14.5px] text-ink-2">
         <Link href="/sign-in" className="font-semibold text-cyan hover:underline">

@@ -6,7 +6,7 @@ Code-Sentinel reviews pull requests automatically. Five independent agents (**Se
 Performance, Logic, Documentation**) read the changed code in parallel, and their findings come
 back as one review on the pull request, with fixes you can commit in a click.
 
-**Live app:** <https://codesentinel.scribly.fun> · **API status:** <https://api.codesentinel.scribly.fun/healthz>
+**Stack:** Python 3.12 · FastAPI · LangGraph · SQLAlchemy + Alembic (`pgvector`) · Next.js 16 · Supabase Auth
 
 | | |
 | --- | --- |
