@@ -5,10 +5,11 @@ import json
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 from uuid import UUID, uuid4
 
 from sqlalchemy import select, text, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -216,7 +217,7 @@ class SqlJobStore:
                 .values(status="running", started_at=started_at)
             )
             await session.commit()
-            if res.rowcount == 0:
+            if (cast(CursorResult[Any], res).rowcount or 0) == 0:
                 exists = (
                     await session.execute(select(ReviewRow.id).where(ReviewRow.job_id == job_id))
                 ).scalar_one_or_none()
@@ -266,7 +267,7 @@ class SqlJobStore:
                     .where(ReviewRow.job_id == job.job_id, ReviewRow.status.in_(ACTIVE_DB_STATUSES))
                     .values(**values)
                 )
-                if res.rowcount == 0:
+                if (cast(CursorResult[Any], res).rowcount or 0) == 0:
                     return False
                 if job.report is not None:
                     await self._write_report_rows(
@@ -361,7 +362,7 @@ class SqlJobStore:
                 )
             )
             await session.commit()
-            return int(res.rowcount or 0)
+            return int(cast(CursorResult[Any], res).rowcount or 0)
 
 
 async def _supersede_older_suggestions(session: AsyncSession, review_id: UUID) -> None:

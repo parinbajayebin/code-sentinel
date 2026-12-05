@@ -3,11 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from uuid import UUID, uuid4
 
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cs_contracts import (
@@ -1678,7 +1679,8 @@ class SqlStores:
                 )
             )
             await session.commit()
-            return bool(res.rowcount and res.rowcount > 0)
+            rowcount = cast(CursorResult[Any], res).rowcount
+            return bool(rowcount and rowcount > 0)
 
     async def reject_suggestion(
         self,
@@ -1702,7 +1704,8 @@ class SqlStores:
                 )
             )
             await session.commit()
-            return bool(res.rowcount and res.rowcount > 0)
+            rowcount = cast(CursorResult[Any], res).rowcount
+            return bool(rowcount and rowcount > 0)
 
     async def record_audit(
         self,
