@@ -634,7 +634,7 @@ example key (`AKIAIOSFODNN7EXAMPLE`, AWS's documented fake), `innerHTML` and bad
 
 1. Settings → Developer settings → GitHub Apps → **New GitHub App**:
    - Homepage URL: the Code-Sentinel repo URL. Webhook URL: the deployed gateway,
-     `https://api.codesentinel.scribly.fun/webhooks/github` (before deployment this was a smee.io
+     `https://code-sentinel-gateway-4osm.onrender.com/webhooks/github` (before deployment this was a smee.io
      channel, see below). Webhook secret: the value of `GITHUB_WEBHOOK_SECRET`, the same locally and on Render.
    - Repository permissions: **Pull requests: Read and write** (inline review comments),
      **Checks: Read and write** (the Check Run), **Contents: Read and write** (reading files, and committing
@@ -645,7 +645,7 @@ example key (`AKIAIOSFODNN7EXAMPLE`, AWS's documented fake), `innerHTML` and bad
      `requested_action`). GitHub sends `installation` and `installation_repositories` to every App without a
      subscription.
    - Where can it be installed: **Any account**, so organizations and teammates can install it.
-   - **Identifying and authorizing users:** Callback URLs `https://codesentinel.scribly.fun/onboarding/github/callback`
+   - **Identifying and authorizing users:** Callback URLs `https://code-sentinel-mu.vercel.app/onboarding/github/callback`
      and `http://localhost:3001/onboarding/github/callback` (the dashboard), **Expire user authorization tokens**
      on, **Request user authorization (OAuth) during installation** on.
    - **Post installation:** Setup URL the live callback, **Redirect on update** on.

@@ -15,12 +15,12 @@ info:
     Every organization-owned read is scoped to that organization (NFR-13). A user in several
     organizations picks one with the `X-Organization-Id` header.
   contact:
-    name: Team Code-Sentinel
+    name: Parin Makwana
   license:
     name: Academic project — DAIICT
 
 servers:
-  - url: https://api.codesentinel.scribly.fun
+  - url: https://code-sentinel-gateway-4osm.onrender.com
     description: Production
   - url: http://localhost:3000
     description: Local development

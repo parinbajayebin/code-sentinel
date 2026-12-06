@@ -6,17 +6,17 @@ How Code-Sentinel is hosted, how it is deployed, and the security settings in pl
 
 | What | URL / Target |
 | --- | --- |
-| Dashboard (the app) | Your Vercel deployment (`https://<your-app>.vercel.app`) |
-| API status | Your Render Gateway (`https://<your-gateway>.onrender.com/healthz`) |
-| GitHub webhook | `https://<your-gateway>.onrender.com/webhooks/github` |
+| Dashboard (the app) | <https://code-sentinel-mu.vercel.app> |
+| API status | <https://code-sentinel-gateway-4osm.onrender.com/healthz> |
+| GitHub webhook | `https://code-sentinel-gateway-4osm.onrender.com/webhooks/github` |
 | Source code | <https://github.com/parinbajayebin/code-sentinel> |
 
 ## Hosting
 
 | Part | Where | URL |
 | --- | --- | --- |
-| Dashboard (Next.js) | Vercel | `https://<your-app>.vercel.app` |
-| Gateway (FastAPI) | Render, workspace A (Docker) | `https://<your-gateway>.onrender.com` |
+| Dashboard (Next.js) | Vercel | `https://code-sentinel-mu.vercel.app` |
+| Gateway (FastAPI) | Render, workspace A (Docker) | `https://code-sentinel-gateway-4osm.onrender.com` |
 | Orchestrator (FastAPI + LangGraph) | Render, workspace B | its `onrender.com` URL, called only by the gateway |
 | Five agents (FastAPI) | Render, workspace C | their `onrender.com` URLs, called only by the orchestrator |
 | Database (Postgres + pgvector) and sign-in | Supabase | |
@@ -150,8 +150,8 @@ limits, audit log) and [dashboard README](../apps/dashboard/README.md#how-auth-w
 On Grafana Cloud (free stack), from [`docs/monitoring/`](monitoring/):
 
 - **Scraping:** two **Metrics Endpoint** scrape jobs read `/metrics` once a minute with `METRICS_TOKEN`
-  as the bearer token: your gateway's `https://<your-gateway>.onrender.com/metrics` and your
-  orchestrator's `https://<your-orchestrator>.onrender.com/metrics`.
+  as the bearer token: `https://code-sentinel-gateway-4osm.onrender.com/metrics` and your
+  orchestrator's `https://….onrender.com/metrics`.
 - **The agents aren't scraped:** a scrape every minute would keep all five awake and use up their
   workspace's free hours. The orchestrator reports their runs, latency, last known health
   (`agent_health`) and LLM quota instead.
@@ -172,8 +172,8 @@ On Grafana Cloud (free stack), from [`docs/monitoring/`](monitoring/):
 
 | Check | Expected result |
 | --- | --- |
-| `GET https://<your-gateway>.onrender.com/healthz` | `200`, `orchestrator: ok`, `database: ok` |
-| `GET https://<your-app>.vercel.app/` signed out | redirects to `/sign-in`; `/sign-in` `200` |
+| `GET https://code-sentinel-gateway-4osm.onrender.com/healthz` | `200`, `orchestrator: ok`, `database: ok` |
+| `GET https://code-sentinel-mu.vercel.app/` signed out | redirects to `/sign-in`; `/sign-in` `200` |
 | `GET /v1/me` with no token | `401 unauthenticated` |
 | `POST /webhooks/github` with no signature | `401 invalid_signature` |
 | `GET /metrics` with no token | `401` |

@@ -150,7 +150,7 @@ providers, Resend SMTP, TOTP, 600 s access tokens. Three more steps for this app
 
 ## Deploy (Vercel)
 
-Live at `https://codesentinel.scribly.fun`, on the same Supabase project as local development.
+Live at `https://code-sentinel-mu.vercel.app`, on the same Supabase project as local development.
 
 1. **New Project** from `parinbajayebin/code-sentinel`, **Root Directory** `apps/dashboard`. [`vercel.json`](vercel.json)
    installs at the repo root and builds the workspace packages first (they export `dist`), through
@@ -160,17 +160,17 @@ Live at `https://codesentinel.scribly.fun`, on the same Supabase project as loca
    | Name | Value |
    | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | as in `.env.local` |
-   | `NEXT_PUBLIC_SITE_URL` | `https://codesentinel.scribly.fun` |
-   | `GATEWAY_URL` | `https://api.codesentinel.scribly.fun` |
+   | `NEXT_PUBLIC_SITE_URL` | `https://code-sentinel-mu.vercel.app` |
+   | `GATEWAY_URL` | `https://code-sentinel-gateway-4osm.onrender.com` |
    | `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID` | as in `.env.local` |
 
    `NEXT_PUBLIC_*` values are baked in at build time (the CSP too), so redeploy after changing them.
-3. **Domains:** add `codesentinel.scribly.fun`, then the CNAME Vercel shows in Hostinger's DNS zone.
-4. **Supabase** (Authentication → URL Configuration): Site URL `https://codesentinel.scribly.fun`, and add
-   `https://codesentinel.scribly.fun/**` to the redirect allow-list next to `http://localhost:3001/**`. The email
+3. **Domains:** `code-sentinel-mu.vercel.app` (or your custom domain via Vercel DNS).
+4. **Supabase** (Authentication → URL Configuration): Site URL `https://code-sentinel-mu.vercel.app`, and add
+   `https://code-sentinel-mu.vercel.app/**` to the redirect allow-list next to `http://localhost:3001/**`. The email
    templates link to the Site URL, so emails sent while developing locally also open the live site.
 5. **GitHub App** (Settings → Developer settings → the App): add the callback URL
-   `https://codesentinel.scribly.fun/onboarding/github/callback`, and keep the localhost one.
+   `https://code-sentinel-mu.vercel.app/onboarding/github/callback`, and keep the localhost one.
 
 ## Security headers
 

@@ -6,12 +6,12 @@ Code-Sentinel reviews pull requests automatically. Five independent agents (**Se
 Performance, Logic, Documentation**) read the changed code in parallel, and their findings come
 back as one review on the pull request, with fixes you can commit in a click.
 
-**Stack:** Python 3.12 · FastAPI · LangGraph · SQLAlchemy + Alembic (`pgvector`) · Next.js 16 · Supabase Auth
+**Live app:** <https://code-sentinel-mu.vercel.app> · **API status:** <https://code-sentinel-gateway-4osm.onrender.com/healthz>
 
 | | |
 | --- | --- |
-| ![Check Run](docs/screenshots/github-check-run.jpg) | ![Inline comment with a fix](docs/screenshots/github-inline-comment.jpg) |
 | ![Overview](docs/screenshots/overview.jpg) | ![Review page](docs/screenshots/review-detail.jpg) |
+| ![Security finding with AI fix](docs/screenshots/security-ai-fix.jpg) | ![Performance and Logic AI fixes](docs/screenshots/performance-logic-fixes.jpg) |
 
 ## What it does
 
@@ -94,7 +94,7 @@ its environment variables and a step-by-step check.
 
 | Topic | Location |
 | --- | --- |
-| Proposal, plan, requirements, design and reports | [`docs/`](docs/) |
+| Documentation, design specs, and screenshots | [`docs/`](docs/) |
 | Architecture diagrams and database schema | [`docs/design/`](docs/design/) |
 | API specifications (OpenAPI) | [`docs/design/openapi/`](docs/design/openapi/) |
 | Hosting, CI/CD, branch protection, security and monitoring | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) |
@@ -104,8 +104,8 @@ its environment variables and a step-by-step check.
 
 | Part | Where |
 | --- | --- |
-| Dashboard | Vercel, `https://codesentinel.scribly.fun` |
-| Gateway, orchestrator, five agents | Render |
+| Dashboard | Vercel, `https://code-sentinel-mu.vercel.app` |
+| Gateway, orchestrator, five agents | Render, `https://code-sentinel-gateway-4osm.onrender.com` |
 | Database and sign-in | Supabase |
 
 Everything runs on free plans, and each service redeploys after CI passes on `main`. Details are in
