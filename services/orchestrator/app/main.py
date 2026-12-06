@@ -125,7 +125,10 @@ def build_app():
 
         @app.on_event("startup")
         async def _cleanup_orphans() -> None:
-            await store.fail_orphaned(datetime.now(UTC))
+            try:
+                await store.fail_orphaned(datetime.now(UTC))
+            except Exception as exc:
+                logger.warn("orphaned job cleanup skipped on startup", {"error": str(exc)})
 
     return app, cfg.port
 
