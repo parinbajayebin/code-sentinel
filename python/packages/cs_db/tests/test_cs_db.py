@@ -71,6 +71,7 @@ def test_initial_alembic_migration_parses_schema_statements() -> None:
 
     stmts = mod._load_schema_statements()
     assert len(stmts) > 50
-    assert any('CREATE EXTENSION IF NOT EXISTS "vector"' in s for s in stmts)
+    assert any('CREATE TABLE "organizations"' in s for s in stmts)
     assert any('ALTER TABLE "organizations" ENABLE ROW LEVEL SECURITY' in s for s in stmts)
     assert all("_prisma_migrations" not in s for s in stmts)
+    assert all('CREATE SCHEMA IF NOT EXISTS "public"' not in s for s in stmts)

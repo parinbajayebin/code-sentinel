@@ -24,12 +24,22 @@ def _load_schema_statements() -> list[str]:
     lines = [
         line
         for line in schema_path.read_text(encoding="utf-8").splitlines()
-        if not line.lstrip().startswith("--") and "_prisma_migrations" not in line
+        if not line.lstrip().startswith("--")
+        and "_prisma_migrations" not in line
+        and 'CREATE SCHEMA IF NOT EXISTS "public"' not in line
+        and 'CREATE EXTENSION IF NOT EXISTS "vector"' not in line
     ]
     return [stmt.strip() for stmt in "\n".join(lines).split(";") if stmt.strip()]
 
 
 def upgrade() -> None:
+    op.execute(
+        "DO $$ BEGIN "
+        "IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector') THEN "
+        'CREATE EXTENSION "vector"; '
+        "END IF; "
+        "END $$;"
+    )
     for stmt in _load_schema_statements():
         op.execute(stmt)
 
