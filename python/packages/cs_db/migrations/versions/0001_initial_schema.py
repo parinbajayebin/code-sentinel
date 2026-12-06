@@ -18,7 +18,9 @@ depends_on = None
 
 
 def _load_schema_statements() -> list[str]:
-    schema_path = Path(__file__).resolve().parents[5] / "docs" / "design" / "schema" / "schema.sql"
+    bundled = Path(__file__).resolve().parents[2] / "schema.sql"
+    repo_doc = Path(__file__).resolve().parents[5] / "docs" / "design" / "schema" / "schema.sql"
+    schema_path = bundled if bundled.is_file() else repo_doc
     lines = [
         line
         for line in schema_path.read_text(encoding="utf-8").splitlines()
